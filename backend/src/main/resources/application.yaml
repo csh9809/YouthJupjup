@@ -1,3 +1,40 @@
 spring:
   application:
     name: backend
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+
+  datasource:
+    url: jdbc:postgresql://localhost:${DB_PORT:5432}/${DB_NAME:youthjupjup}
+    username: ${DB_USERNAME:youth}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate        # 테이블은 Flyway로만 만들고, JPA는 엔티티와 맞는지 검사만
+    open-in-view: false         # 컨트롤러까지 DB 연결을 붙잡아 두지 않음
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: Asia/Seoul
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration   # 기본값과 같음. SQL 파일 위치를 명시
+
+logging:
+  level:
+    org.hibernate.SQL: debug                   # 실행되는 SQL 보기 (개발용)
+    org.hibernate.orm.jdbc.bind: trace         # SQL에 들어간 파라미터 값 보기 (개발용)
+
+# 프로젝트 전용 설정 (코드에서 @ConfigurationProperties로 읽음)
+youthjupjup:
+  api:
+    youthcenter:
+      policy-key: ${YOUTHCENTER_POLICY_API_KEY:}
+      center-key: ${YOUTHCENTER_CENTER_API_KEY:}
+    lh:
+      service-key: ${LH_SERVICE_KEY:}
