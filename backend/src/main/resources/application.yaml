@@ -7,9 +7,15 @@ spring:
       - optional:file:../.env[.properties]
 
   datasource:
-    url: jdbc:postgresql://localhost:${DB_PORT:5432}/${DB_NAME:youthjupjup}
-    username: ${DB_USERNAME:youth}
+    url: jdbc:postgresql://localhost:${DB_PORT:5432}/${DB_NAME:youthjupjup_db}
+    username: ${DB_USERNAME:yjj_user}
     password: ${DB_PASSWORD}
+
+  data:
+    redis:
+      host: localhost
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
 
   jpa:
     hibernate:
