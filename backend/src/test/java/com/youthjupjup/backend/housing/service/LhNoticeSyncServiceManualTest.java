@@ -24,7 +24,7 @@ class LhNoticeSyncServiceManualTest {
         LhNoticeClient client = new LhNoticeClient(
                 RestClient.builder(),
                 new LhApiProperties(System.getenv("LH_SERVICE_KEY")));
-        LhNoticeSyncService service = new LhNoticeSyncService(client);
+        LhNoticeSyncService service = new LhNoticeSyncService(client, null); // 목록 수집만 확인하므로 저장소는 쓰지 않는다
 
         List<JsonNode> notices = service.fetchAllNotices(LocalDate.now());
 
@@ -57,7 +57,7 @@ class LhNoticeSyncServiceManualTest {
         LhNoticeClient client = new LhNoticeClient(
                 RestClient.builder(),
                 new LhApiProperties(System.getenv("LH_SERVICE_KEY")));
-        LhNoticeSyncService service = new LhNoticeSyncService(client);
+        LhNoticeSyncService service = new LhNoticeSyncService(client, null); // 목록 수집만 확인하므로 저장소는 쓰지 않는다
 
         List<JsonNode> youth = service.fetchYouthNotices(LocalDate.now());
 

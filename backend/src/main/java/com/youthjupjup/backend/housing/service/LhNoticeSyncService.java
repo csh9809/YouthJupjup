@@ -1,6 +1,7 @@
 package com.youthjupjup.backend.housing.service;
 
 import com.youthjupjup.backend.housing.client.LhNoticeClient;
+import com.youthjupjup.backend.housing.entity.LhNotice;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ public class LhNoticeSyncService {
     private static final int SYNC_MONTHS = 2;
 
     private final LhNoticeClient client;
+    private final LhNoticeStore store;
 
     // 최근 2개월 공고 목록을 페이지 끝까지 모두 받음
     List<JsonNode> fetchAllNotices(LocalDate today) {
@@ -61,5 +63,12 @@ public class LhNoticeSyncService {
                         notice.path("SPL_INF_TP_CD").asString()))
                 .toList();
     }
-    
+
+    // 수집 전체 흐름의 입구. 러너나 스케줄러가 이 메서드를 부른다
+    public void sync(LocalDate today) {
+        List<JsonNode> youthNotices = fetchYouthNotices(today);
+        List<LhNotice> needDetail = store.saveList(youthNotices);
+        // 4단계: needDetail 공고의 상세·공급정보 수집
+    }
+
 }

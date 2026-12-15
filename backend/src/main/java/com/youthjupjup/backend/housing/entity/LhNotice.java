@@ -11,6 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.util.Objects;
 
 @Entity
 @Table(name = "lh_notice")
@@ -73,6 +74,10 @@ public class LhNotice extends BaseTimeEntity {
         this.panNm = panNm;
         this.panSs = panSs;
         this.clsgDt = clsgDt;
+    }
+
+    public boolean isChanged(String panSs, LocalDate clsgDt) {
+        return !Objects.equals(this.panSs, panSs) || !Objects.equals(this.clsgDt, clsgDt);
     }
 
 }
