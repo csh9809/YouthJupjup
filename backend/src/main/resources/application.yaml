@@ -47,3 +47,5 @@ youthjupjup:
 
   sync:
     policy-initial-enabled: false  #최초 수집후 true에서 false로 고쳐야 성능이 좋다
+    lh-enabled: false               # LH 공고 매일 수집 (운영에서만 true)
+    lh-cron: "0 0 6 * * *"          # 매일 06:00 (Asia/Seoul)
