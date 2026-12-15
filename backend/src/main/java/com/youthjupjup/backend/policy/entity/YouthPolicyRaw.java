@@ -22,10 +22,10 @@ public class YouthPolicyRaw {
 
     @JdbcTypeCode(SqlTypes.JSON) // 이 문자열을 DB에 JSON 타입으로 저장하라고 하이버네이트에 알려줌
     @Column(name = "payload", nullable = false, columnDefinition = "jsonb")
-    private String payload;
+    private String payload; //원본 json 내용을 담는 필드
 
     @Column(name = "fetched_at", nullable = false)
-    private Instant fetchedAt;
+    private Instant fetchedAt; //이 정책을 API에서 가져온 시각
 
     public YouthPolicyRaw(String plcyNo, String payload) {
         this.plcyNo = plcyNo;

@@ -28,10 +28,10 @@ public class YouthPolicy extends BaseTimeEntity {
     private String plcyAprvSttsCd;  //승인상태코드
 
     @Column(name = "frst_reg_dt")
-    private LocalDateTime frstRegDt;
+    private LocalDateTime frstRegDt; //최초 등록 일시
 
     @Column(name = "last_mdfcn_dt")
-    private LocalDateTime lastMdfcnDt;
+    private LocalDateTime lastMdfcnDt; //최종 수정 일시
 
     public YouthPolicy(String plcyNo, String plcyNm, String plcyAprvSttsCd,
                        LocalDateTime frstRegDt, LocalDateTime lastMdfcnDt) {
@@ -42,6 +42,7 @@ public class YouthPolicy extends BaseTimeEntity {
         this.lastMdfcnDt = lastMdfcnDt;
     }
 
+    // 정책 수정 메서드
     public void update(String plcyNm, String plcyAprvSttsCd,
                        LocalDateTime frstRegDt, LocalDateTime lastMdfcnDt) {
         this.plcyNm = plcyNm;

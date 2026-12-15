@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 
+// 온통청년 정책 API 호출 클라이언트
 @Component
 public class YouthCenterPolicyClient {
 
@@ -19,6 +20,7 @@ public class YouthCenterPolicyClient {
         this.policyKey = properties.policyKey();
     }
 
+    // 실제로 요청을 보내는 메서드
     public JsonNode fetchPage(int pageNum, int pageSize) {
         return restClient.get()
                 .uri(uriBuilder -> uriBuilder
@@ -26,7 +28,7 @@ public class YouthCenterPolicyClient {
                         .queryParam("apiKeyNm", policyKey)
                         .queryParam("pageNum", pageNum)
                         .queryParam("pageSize", pageSize)
-                        .queryParam("rtnType", "json")
+                        .queryParam("rtnType", "json") //응답타입 json
                         .build())
                 .retrieve()
                 .body(JsonNode.class);

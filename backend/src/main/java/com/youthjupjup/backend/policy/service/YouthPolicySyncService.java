@@ -29,8 +29,9 @@ public class YouthPolicySyncService {
     private final YouthCenterPolicyClient client;
     private final YouthPolicyRawRepository rawRepository;
     private final YouthPolicyRepository policyRepository;
-    private final TransactionTemplate transactionTemplate;
+    private final TransactionTemplate transactionTemplate;  //트랜잭션 코드를 직접 열고 닫게해주는 도구
 
+    // 전체 수집
     public void syncAll() {
         int pageNum = 1;
         int received = 0;
@@ -65,6 +66,7 @@ public class YouthPolicySyncService {
         log.info("정책 수집 종료: 받은 건수 {}, 서비스 저장(승인 정책) {}", received, savedPolicies);
     }
 
+    // 한 페이지 저장
     private int savePage(JsonNode list) {
         int saved = 0;
         for (JsonNode item : list) {
@@ -83,13 +85,14 @@ public class YouthPolicySyncService {
         }
         return saved;
     }
-
+    // 원본 저장 (있으면 수정, 없으면 추가)
     private void saveRaw(String plcyNo, String payload) {
         rawRepository.findById(plcyNo).ifPresentOrElse(
                 raw -> raw.updatePayload(payload),
                 () -> rawRepository.save(new YouthPolicyRaw(plcyNo, payload)));
     }
 
+    // 정리본 저장
     private void savePolicy(String plcyNo, JsonNode item) {
         String plcyNm = item.path("plcyNm").asString();
         String aprvCd = item.path("plcyAprvSttsCd").asString();
@@ -102,6 +105,7 @@ public class YouthPolicySyncService {
                         new YouthPolicy(plcyNo, plcyNm, aprvCd, frstRegDt, lastMdfcnDt)));
     }
 
+    //날짜 해석
     private LocalDateTime parseDateTime(String value) {
         if (value == null || value.isBlank()) {
             return null;
