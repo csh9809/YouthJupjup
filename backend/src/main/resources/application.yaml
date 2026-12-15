@@ -44,3 +44,6 @@ youthjupjup:
       center-key: ${YOUTHCENTER_CENTER_API_KEY:}
     lh:
       service-key: ${LH_SERVICE_KEY:}
+
+  sync:
+    policy-initial-enabled: false  #최초 수집후 true에서 false로 고쳐야 성능이 좋다
