@@ -50,4 +50,18 @@ class LhNoticeStoreManualTest {
         assertThat(noticeRepository.count()).isEqualTo(noticeCount);
         assertThat(rawRepository.count()).isEqualTo(noticeCount);
     }
+
+    @Test
+    void syncTwice() {
+        System.out.println("===== 첫 번째 sync =====");
+        syncService.sync(LocalDate.now());
+
+        System.out.println("===== 두 번째 sync =====");
+        syncService.sync(LocalDate.now());
+
+        long detailMissing = rawRepository.findAll().stream()
+                .filter(raw -> raw.getDetailPayload() == null || raw.getSupplyPayload() == null)
+                .count();
+        System.out.println("===== 끝: 원본 " + rawRepository.count() + "건, 상세·공급정보 비어 있음 " + detailMissing + "건");
+    }
 }

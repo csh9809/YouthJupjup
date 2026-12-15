@@ -98,4 +98,10 @@ public class LhNoticeStore {
             return null;
         }
     }
+
+    @Transactional
+    public void saveDetail(String panId, String detailPayload, String supplyPayload) {
+        rawRepository.findById(panId)
+                .ifPresent(raw -> raw.updateDetail(detailPayload, supplyPayload));
+    }
 }
