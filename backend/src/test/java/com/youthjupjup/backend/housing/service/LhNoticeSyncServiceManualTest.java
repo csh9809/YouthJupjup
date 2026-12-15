@@ -51,4 +51,24 @@ class LhNoticeSyncServiceManualTest {
                 assertThat(count).isEqualTo(allCntByUpper.get(upper).longValue()));
         assertThat(distinctPanIds).isEqualTo(notices.size());
     }
+
+    @Test
+    void fetchYouthNotices() {
+        LhNoticeClient client = new LhNoticeClient(
+                RestClient.builder(),
+                new LhApiProperties(System.getenv("LH_SERVICE_KEY")));
+        LhNoticeSyncService service = new LhNoticeSyncService(client);
+
+        List<JsonNode> youth = service.fetchYouthNotices(LocalDate.now());
+
+        Map<String, Long> countBySupplyType = youth.stream()
+                .collect(Collectors.groupingBy(
+                        n -> n.path("SPL_INF_TP_CD").asString() + " " + n.path("AIS_TP_CD_NM").asString(),
+                        TreeMap::new, Collectors.counting()));
+        System.out.println("청년 공고 " + youth.size() + "건: " + countBySupplyType);
+        youth.stream().limit(5).forEach(n -> System.out.println(
+                "  " + n.path("SPL_INF_TP_CD").asString() + " | " + n.path("PAN_NM").asString()));
+
+        assertThat(youth).allSatisfy(n -> assertThat(n.path("SPL_INF_TP_CD").asString()).isNotEqualTo("064"));
+    }
 }

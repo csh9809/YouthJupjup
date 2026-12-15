@@ -15,7 +15,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class LhNoticeSyncService {
 
-    private static final List<String> UPPER_TYPES = List.of("06", "13");    // 임대주택, 주거복지
     private static final int PAGE_SIZE = 100;
     private static final int SYNC_MONTHS = 2;
 
@@ -25,7 +24,7 @@ public class LhNoticeSyncService {
     List<JsonNode> fetchAllNotices(LocalDate today) {
         LocalDate from = today.minusMonths(SYNC_MONTHS);
         List<JsonNode> notices = new ArrayList<>();
-        for (String uppAisTpCd : UPPER_TYPES) {
+        for (String uppAisTpCd : LhYouthNoticeFilter.UPPER_TYPES) {
             notices.addAll(fetchAllPages(uppAisTpCd, from, today));
         }
         return notices;
@@ -54,4 +53,13 @@ public class LhNoticeSyncService {
         log.info("LH 공고 목록 수집: 유형 {} {}건", uppAisTpCd, result.size());
         return result;
     }
+
+    List<JsonNode> fetchYouthNotices(LocalDate today) {
+        return fetchAllNotices(today).stream()
+                .filter(notice -> LhYouthNoticeFilter.isYouthNotice(
+                        notice.path("UPP_AIS_TP_CD").asString(),
+                        notice.path("SPL_INF_TP_CD").asString()))
+                .toList();
+    }
+    
 }
