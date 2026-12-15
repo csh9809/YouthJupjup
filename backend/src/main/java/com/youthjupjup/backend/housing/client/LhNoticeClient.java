@@ -1,12 +1,14 @@
 package com.youthjupjup.backend.housing.client;
 
 import com.youthjupjup.backend.housing.config.LhApiProperties;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
@@ -19,12 +21,21 @@ public class LhNoticeClient {
     private static final String DETAIL_PATH = "/lhLeaseNoticeDtlInfo1/getLeaseNoticeDtlInfo1";
     private static final String SUPPLY_PATH = "/lhLeaseNoticeSplInfo1/getLeaseNoticeSplInfo1";
     private static final DateTimeFormatter YMD = DateTimeFormatter.BASIC_ISO_DATE;
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);  // 연결은 보통 0.1초 안에 맺어짐
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(30);    // 측정한 평균 응답 1.6초에 여유를 둠
 
     private final RestClient restClient;
     private final String serviceKey;
 
     public LhNoticeClient(RestClient.Builder builder, LhApiProperties properties) {
-        this.restClient = builder.baseUrl(BASE_URL).build();
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(CONNECT_TIMEOUT);
+        requestFactory.setReadTimeout(READ_TIMEOUT);
+
+        this.restClient = builder
+                .baseUrl(BASE_URL)
+                .requestFactory(requestFactory)
+                .build();
         this.serviceKey = URLDecoder.decode(properties.serviceKey(), StandardCharsets.UTF_8);
     }
 
