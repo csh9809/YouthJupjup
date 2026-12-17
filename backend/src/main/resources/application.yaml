@@ -17,6 +17,11 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD}
 
+  http:   #외부 API가 응답하지 않을 때 무한정 기다리지 않게 하는 제한 시간입니다.
+    clients:
+      connect-timeout: 5s
+      read-timeout: 30s
+
   jpa:
     hibernate:
       ddl-auto: validate        # 테이블은 Flyway로만 만들고, JPA는 엔티티와 맞는지 검사만
