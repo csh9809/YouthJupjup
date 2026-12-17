@@ -54,4 +54,9 @@ public class LhNoticeRaw {
         this.fetchedAt = Instant.now();
     }
 
+    public void clearDetail() {
+        this.detailPayload = null;
+        this.supplyPayload = null;
+    }
+
 }

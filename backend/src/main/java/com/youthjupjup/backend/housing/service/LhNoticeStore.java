@@ -64,6 +64,9 @@ public class LhNoticeStore {
             } else {                                            // 기존
                 boolean changed = notice.isChanged(panSs, clsgDt);
                 notice.update(panNm, panSs, clsgDt);            // save() 없이 변경 감지
+                if (changed && raw != null) {
+                    raw.clearDetail();
+                }
                 if (changed || raw == null || raw.getDetailPayload() == null) {
                     needDetail.add(notice);
                 }
