@@ -40,6 +40,13 @@ public class LhNoticeClient {
     }
 
     public JsonNode fetchNoticePage(String uppAisTpCd, LocalDate from, LocalDate to, int page, int pageSize) {
+        return fetchNoticePage(uppAisTpCd, from, to, null, page, pageSize);
+    }
+
+    // closingFrom이 있으면 마감일이 그날 이후인 공고만 조회한다 (아직 신청 가능한 공고)
+    public JsonNode fetchNoticePage(String uppAisTpCd, LocalDate from, LocalDate to,
+                                    LocalDate closingFrom, int page, int pageSize) {
+        Optional<LocalDate> closing = Optional.ofNullable(closingFrom);
         return restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path(LIST_PATH)
@@ -49,6 +56,8 @@ public class LhNoticeClient {
                         .queryParam("UPP_AIS_TP_CD", uppAisTpCd)
                         .queryParam("PAN_ST_DT", from.format(YMD))
                         .queryParam("PAN_ED_DT", to.format(YMD))
+                        .queryParamIfPresent("CLSG_ST_DT", closing.map(d -> d.format(YMD)))
+                        .queryParamIfPresent("CLSG_ED_DT", closing.map(d -> d.plusYears(1).format(YMD)))
                         .build(serviceKey))
                 .retrieve()
                 .body(JsonNode.class);

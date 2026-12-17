@@ -8,6 +8,7 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -26,30 +27,38 @@ class LhNoticeSyncServiceManualTest {
                 new LhApiProperties(System.getenv("LH_SERVICE_KEY")));
         LhNoticeSyncService service = new LhNoticeSyncService(client, null); // 목록 수집만 확인하므로 저장소는 쓰지 않는다
 
-        List<JsonNode> notices = service.fetchAllNotices(LocalDate.now());
+        LocalDate today = LocalDate.now();
+        List<JsonNode> notices = service.fetchAllNotices(today);
 
-        // 유형별 건수와 각 유형의 ALL_CNT를 비교한다
         Map<String, Long> countByUpper = notices.stream()
                 .collect(Collectors.groupingBy(n -> n.path("UPP_AIS_TP_CD").asString(),
                         TreeMap::new, Collectors.counting()));
-        Map<String, Integer> allCntByUpper = notices.stream()
-                .collect(Collectors.toMap(n -> n.path("UPP_AIS_TP_CD").asString(),
-                        n -> n.path("ALL_CNT").asInt(), (a, b) -> a, TreeMap::new));
         long distinctPanIds = notices.stream()
                 .map(n -> n.path("PAN_ID").asString()).distinct().count();
-        Map<String, Long> countBySupplyType = notices.stream()
-                .collect(Collectors.groupingBy(
-                        n -> n.path("SPL_INF_TP_CD").asString() + " " + n.path("AIS_TP_CD_NM").asString(),
-                        TreeMap::new, Collectors.counting()));
+        List<JsonNode> olderButOpen = notices.stream()
+                .filter(n -> postedDate(n).isBefore(today.minusMonths(2)))
+                .toList();
 
         System.out.println("받은 건수(유형별): " + countByUpper);
-        System.out.println("ALL_CNT(유형별): " + allCntByUpper);
         System.out.println("전체 " + notices.size() + "건, 서로 다른 PAN_ID " + distinctPanIds + "건");
-        System.out.println("공급유형별: " + countBySupplyType);
+        System.out.println("게시 2개월 초과인데 아직 마감 전이라 들어온 공고 " + olderButOpen.size() + "건");
+        olderButOpen.forEach(n -> System.out.println("  " + n.path("SPL_INF_TP_CD").asString()
+                + " | 게시 " + n.path("PAN_NT_ST_DT").asString() + " | 마감 " + n.path("CLSG_DT").asString()
+                + " | " + n.path("PAN_NM").asString()));
 
-        countByUpper.forEach((upper, count) ->
-                assertThat(count).isEqualTo(allCntByUpper.get(upper).longValue()));
+        // 두 조회를 합쳐도 같은 공고는 한 번만 들어온다
         assertThat(distinctPanIds).isEqualTo(notices.size());
+        // 최근 2개월 게시가 아닌 공고는 모두 아직 마감 전이어야 한다 (② 미마감 조회로 들어온 것)
+        assertThat(olderButOpen).allSatisfy(n ->
+                assertThat(closingDate(n)).isAfterOrEqualTo(today));
+    }
+
+    private static LocalDate postedDate(JsonNode notice) {
+        return LocalDate.parse(notice.path("PAN_NT_ST_DT").asString(), DateTimeFormatter.ofPattern("yyyy.MM.dd"));
+    }
+
+    private static LocalDate closingDate(JsonNode notice) {
+        return LocalDate.parse(notice.path("CLSG_DT").asString(), DateTimeFormatter.ofPattern("yyyy.MM.dd"));
     }
 
     @Test

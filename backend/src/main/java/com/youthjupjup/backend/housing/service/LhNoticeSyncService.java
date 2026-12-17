@@ -11,7 +11,9 @@ import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -19,27 +21,35 @@ import java.util.List;
 public class LhNoticeSyncService {
 
     private static final int PAGE_SIZE = 100;
-    private static final int SYNC_MONTHS = 2;
+    private static final int SYNC_MONTHS = 2;            // ① 최근 게시 공고를 볼 기간
+    private static final int OPEN_LOOKBACK_MONTHS = 12;  // ② 아직 마감 안 된 공고를 찾을 게시일 범위 (연 단위 수시 모집 포함)
 
     private final LhNoticeClient client;
     private final LhNoticeStore store;
 
-    // 최근 2개월 공고 목록을 페이지 끝까지 모두 받음
+    // ① 최근 2개월 게시 공고 + ② 12개월 안에 게시됐지만 아직 마감 안 된 공고. PAN_ID로 중복 제거
+    // ①만 보면 오래전에 올라온 수시 모집(예: 청년전세임대)이 빠지고, ②만 보면 마감 직후의 마지막 상태를 못 받는다
     List<JsonNode> fetchAllNotices(LocalDate today) {
-        LocalDate from = today.minusMonths(SYNC_MONTHS);
-        List<JsonNode> notices = new ArrayList<>();
+        Map<String, JsonNode> byPanId = new LinkedHashMap<>();
         for (String uppAisTpCd : LhYouthNoticeFilter.UPPER_TYPES) {
-            notices.addAll(fetchAllPages(uppAisTpCd, from, today));
+            List<JsonNode> recent = fetchAllPages(uppAisTpCd, today.minusMonths(SYNC_MONTHS), today, null);
+            List<JsonNode> open = fetchAllPages(uppAisTpCd, today.minusMonths(OPEN_LOOKBACK_MONTHS), today, today);
+            for (JsonNode notice : recent) {
+                byPanId.putIfAbsent(notice.path("PAN_ID").asString(), notice);
+            }
+            for (JsonNode notice : open) {
+                byPanId.putIfAbsent(notice.path("PAN_ID").asString(), notice);
+            }
         }
-        return notices;
+        return new ArrayList<>(byPanId.values());
     }
 
-    private List<JsonNode> fetchAllPages(String uppAisTpCd, LocalDate from, LocalDate to) {
+    private List<JsonNode> fetchAllPages(String uppAisTpCd, LocalDate from, LocalDate to, LocalDate closingFrom) {
         List<JsonNode> result = new ArrayList<>();
         int page = 1;
 
         while (true) {
-            JsonNode response = client.fetchNoticePage(uppAisTpCd, from, to, page, PAGE_SIZE);
+            JsonNode response = client.fetchNoticePage(uppAisTpCd, from, to, closingFrom, page, PAGE_SIZE);
             JsonNode rows = response.path(1).path("dsList");
 
             if (rows.isEmpty()) {                       // 멈춤 조건 1: 빈 목록
@@ -54,7 +64,8 @@ public class LhNoticeSyncService {
             page++;
         }
 
-        log.info("LH 공고 목록 수집: 유형 {} {}건", uppAisTpCd, result.size());
+        log.info("LH 공고 목록 수집: 유형 {} {} {}건", uppAisTpCd,
+                closingFrom == null ? "최근 게시" : "미마감", result.size());
         return result;
     }
 
