@@ -21,6 +21,7 @@ import java.util.Map;
 public class LhNoticeSyncService {
 
     private static final int PAGE_SIZE = 100;
+    private static final int MAX_PAGES = 50;             // 유형·조회당 최대 5,000건 (실측 최대 1,089건)
     private static final int SYNC_MONTHS = 2;            // ① 최근 게시 공고를 볼 기간
     private static final int OPEN_LOOKBACK_MONTHS = 12;  // ② 아직 마감 안 된 공고를 찾을 게시일 범위 (연 단위 수시 모집 포함)
 
@@ -50,6 +51,10 @@ public class LhNoticeSyncService {
 
         while (true) {
             JsonNode response = client.fetchNoticePage(uppAisTpCd, from, to, closingFrom, page, PAGE_SIZE);
+            if (response == null) {                     // 본문이 비면 "공고 없음"이 아니라 장애로 처리
+                throw new IllegalStateException(
+                        "LH 목록 응답 본문이 비어 있음 (유형 " + uppAisTpCd + ", " + page + "페이지)");
+            }
             JsonNode rows = response.path(1).path("dsList");
 
             if (rows.isEmpty()) {                       // 멈춤 조건 1: 빈 목록
@@ -57,8 +62,15 @@ public class LhNoticeSyncService {
             }
             rows.forEach(result::add);
 
-            int total = rows.path(0).path("ALL_CNT").asInt();
-            if (page * PAGE_SIZE >= total) {            // 멈춤 조건 2: 마지막 페이지
+            if (rows.size() < PAGE_SIZE) {              // 멈춤 조건 2: 덜 찬 페이지 = 마지막 (ALL_CNT가 없어도 동작)
+                break;
+            }
+            int total = rows.path(0).path("ALL_CNT").asInt(0);
+            if (total > 0 && page * PAGE_SIZE >= total) {   // 멈춤 조건 3: 전체 건수에 도달 (ALL_CNT가 있을 때만)
+                break;
+            }
+            if (page >= MAX_PAGES) {                    // 안전장치: API가 PAGE를 무시해도 무한 반복하지 않게
+                log.warn("LH 공고 목록 수집: 유형 {} 최대 {}페이지에서 중단", uppAisTpCd, MAX_PAGES);
                 break;
             }
             page++;

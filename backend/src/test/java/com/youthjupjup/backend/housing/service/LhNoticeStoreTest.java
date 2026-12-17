@@ -13,8 +13,11 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyIterable;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 // LhNoticeStore.saveList()의 "상세를 다시 받을 공고" 판단을 API·DB 없이 확인한다
@@ -84,6 +87,20 @@ class LhNoticeStoreTest {
 
         assertThat(needDetail).isEmpty();
         assertThat(raw.getDetailPayload()).isEqualTo("[\"상세\"]");
+    }
+
+    @Test
+    void 필수값이_빠진_공고는_건너뛰고_나머지는_처리한다() {
+        JsonNode noName = MAPPER.readTree("""
+                {"PAN_ID": "2026121700000001", "PAN_NM": "", "UPP_AIS_TP_CD": "06",
+                 "SPL_INF_TP_CD": "063", "CCR_CNNT_SYS_DS_CD": "03"}
+                """);
+
+        List<LhNotice> needDetail = store.saveList(List.of(noName, listItem("접수중", "2026.12.30")));
+
+        assertThat(needDetail).containsExactly(notice);                 // 정상 공고는 처리됨
+        verify(noticeRepository, never()).save(any());                  // 이름 없는 공고는 저장하지 않음
+        verify(rawRepository, never()).save(any());
     }
 
     private JsonNode listItem(String panSs, String clsgDt) {

@@ -24,12 +24,16 @@ import java.util.stream.Collectors;
 public class LhNoticeStore {
 
     private static final DateTimeFormatter LH_DATE = DateTimeFormatter.ofPattern("yyyy.MM.dd");
+    // lh_notice의 NOT NULL 컬럼과 같다. 하나라도 비면 저장할 수 없다
+    private static final List<String> REQUIRED_FIELDS =
+            List.of("PAN_ID", "PAN_NM", "UPP_AIS_TP_CD", "SPL_INF_TP_CD", "CCR_CNNT_SYS_DS_CD");
 
     private final LhNoticeRepository noticeRepository;
     private final LhNoticeRawRepository rawRepository;
 
     @Transactional
-    public List<LhNotice> saveList(List<JsonNode> items) {
+    public List<LhNotice> saveList(List<JsonNode> fetched) {
+        List<JsonNode> items = fetched.stream().filter(this::hasRequiredFields).toList();
         List<String> panIds = items.stream().map(item -> text(item, "PAN_ID")).toList();
         Map<String, LhNotice> notices = noticeRepository.findAllById(panIds).stream()
                 .collect(Collectors.toMap(LhNotice::getPanId, n -> n));
@@ -81,6 +85,18 @@ public class LhNoticeStore {
 
         log.info("LH 공고 저장: 전체 {}건, 상세 수집 대상 {}건", items.size(), needDetail.size());
         return needDetail;
+    }
+
+    // 필수값이 빠진 공고는 한 건 때문에 전체가 롤백되지 않도록 건너뛴다
+    // (NOT NULL 위반은 커밋할 때 터져서 반복문 안의 try-catch로는 막을 수 없다)
+    private boolean hasRequiredFields(JsonNode item) {
+        for (String field : REQUIRED_FIELDS) {
+            if (text(item, field) == null) {
+                log.warn("LH 공고 건너뜀: 필수값 {} 없음 (PAN_ID {})", field, text(item, "PAN_ID"));
+                return false;
+            }
+        }
+        return true;
     }
 
     // 빈 문자열은 null로 바꾼다

@@ -31,6 +31,9 @@ public class LhNoticeSyncScheduler {
         } catch (RestClientException e) {
             // 메시지에는 인증키가 든 URL이 들어갈 수 있어서 예외 종류만 남긴다
             log.error("LH 공고 수집 실패: 목록 API 호출 오류 ({})", e.getClass().getSimpleName());
+        } catch (RuntimeException e) {
+            // 응답 이상, DB 오류, 코드 버그. URL이 없으니 원인 추적을 위해 스택트레이스까지 남긴다
+            log.error("LH 공고 수집 실패: 예상치 못한 오류", e);
         }
     }
 }
