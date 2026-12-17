@@ -114,12 +114,17 @@ public class LhNoticeSyncService {
         }
     }
 
-    // 배열 응답이고, resHeader가 있으면 SS_CODE가 Y여야 성공
-    private boolean isSuccess(JsonNode response) {
+    // 배열 응답이고, 두 번째 객체(실제 데이터)가 있고, resHeader가 있으면 SS_CODE가 Y여야 성공
+    // 필드를 쓰지 않는 판단이라 static, 단위 테스트에서 부를 수 있게 package-private
+    static boolean isSuccess(JsonNode response) {
         if (response == null || !response.isArray()) {
             return false;
         }
-        JsonNode header = response.path(1).path("resHeader").path(0);
+        JsonNode body = response.path(1);
+        if (!body.isObject()) {
+            return false;
+        }
+        JsonNode header = body.path("resHeader").path(0);
         return header.isMissingNode() || "Y".equals(header.path("SS_CODE").asString());
     }
 
