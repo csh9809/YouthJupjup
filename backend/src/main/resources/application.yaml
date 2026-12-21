@@ -22,6 +22,13 @@ spring:
       connect-timeout: 5s
       read-timeout: 30s
 
+  ai: # LLM 설정 (Spring AI가 직접 읽음)
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:}               # .env의 Gemini 키
+        chat:
+          model: ${GEMINI_MODEL:gemini-2.5-flash} # 쓸 모델. 바꿀 때는 .env에 GEMINI_MODEL만 추가
+
   jpa:
     hibernate:
       ddl-auto: validate        # 테이블은 Flyway로만 만들고, JPA는 엔티티와 맞는지 검사만
