@@ -23,11 +23,13 @@ spring:
       read-timeout: 30s
 
   ai: # LLM 설정 (Spring AI가 직접 읽음)
+    retry:
+      max-attempts: 2            # 안전장치 (기본 10). 시간 초과 재시도는 GeminiClientConfig에서 끔
     google:
       genai:
         api-key: ${GEMINI_API_KEY:}               # .env의 Gemini 키
         chat:
-          model: ${GEMINI_MODEL:gemini-2.5-flash} # 쓸 모델. 바꿀 때는 .env에 GEMINI_MODEL만 추가
+          model: ${GEMINI_MODEL:gemini-3.5-flash-lite} # 쓸 모델. 바꿀 때는 .env에 GEMINI_MODEL만 추가 (2.5-flash는 신규 사용자 사용 불가)
 
   jpa:
     hibernate:
@@ -56,6 +58,9 @@ youthjupjup:
       center-key: ${YOUTHCENTER_CENTER_API_KEY:}
     lh:
       service-key: ${LH_SERVICE_KEY:}
+
+  llm:
+    timeout: 60s                 # Gemini 응답 제한 시간 (spring.http.clients 설정은 Gemini에 적용 안 됨)
 
   sync:
     policy-initial-enabled: false  #최초 수집후 true에서 false로 고쳐야 성능이 좋다
