@@ -3,27 +3,37 @@ package com.youthjupjup.backend.common.llm;
 import com.google.genai.errors.ApiException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.converter.BeanOutputConverter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.InterruptedIOException;
 import java.util.concurrent.TimeoutException;
 
 // LlmClient의 Spring AI 구현. 어떤 실패도 예외로 내보내지 않고 LlmResult.failure로 바꾼다
+// 성공·실패 모든 호출을 llm_usage에 기록한다
 // 로그에는 프롬프트·응답 내용을 남기지 않는다 (상담에는 개인 정보가 들어갈 수 있다)
 @Slf4j
 @Component
 public class SpringAiLlmClient implements LlmClient {
 
     private final ChatClient chatClient;
+    private final LlmUsageRecorder recorder;
+    private final String model;   // 실패해서 응답이 없어도 어떤 모델을 불렀는지 남기려고 설정에서 받는다
 
-    public SpringAiLlmClient(ChatClient.Builder builder) {
+    public SpringAiLlmClient(ChatClient.Builder builder, LlmUsageRecorder recorder,
+                             @Value("${spring.ai.google.genai.chat.model}") String model) {
         this.chatClient = builder.build();
+        this.recorder = recorder;
+        this.model = model;
     }
 
     @Override
     public <T> LlmResult<T> call(LlmFeature feature, String systemPrompt, String userPrompt, Class<T> responseType) {
+        long start = System.nanoTime();
+
         // record로 받을 때만 "이 JSON 모양으로 답하라"는 지시를 붙인다. 문장(String)이면 그대로
         BeanOutputConverter<T> converter =
                 responseType == String.class ? null : new BeanOutputConverter<>(responseType);
@@ -40,11 +50,14 @@ public class SpringAiLlmClient implements LlmClient {
         } catch (RuntimeException e) {
             LlmFailure failure = isTimeout(e) ? LlmFailure.TIMEOUT : LlmFailure.API_ERROR;
             log.warn("LLM 호출 실패: 기능 {}, {} ({})", feature, failure, describe(e));
+            record(feature, null, failure, start);            // 응답이 없으니 토큰은 모름
             return LlmResult.failure(failure);
         }
 
         // 2) 바꾸기: 여기서 실패하면 응답 형식의 문제
-        return toResult(feature, response, converter, responseType);
+        LlmResult<T> result = toResult(feature, response, converter, responseType);
+        record(feature, response, result.failure(), start);   // 형식 실패여도 응답은 받았으니 토큰을 안다
+        return result;
     }
 
     private <T> LlmResult<T> toResult(LlmFeature feature, ChatResponse response,
@@ -65,6 +78,20 @@ public class SpringAiLlmClient implements LlmClient {
             log.warn("LLM 응답을 {}로 바꾸지 못함: 기능 {} ({})",
                     responseType.getSimpleName(), feature, e.getClass().getSimpleName());
             return LlmResult.failure(LlmFailure.INVALID_RESPONSE);
+        }
+    }
+
+    // 사용량 기록. DB 문제로 기록이 실패해도 이미 받은 LLM 결과는 그대로 돌려준다
+    private void record(LlmFeature feature, ChatResponse response, LlmFailure failure, long start) {
+        Usage usage = (response == null || response.getMetadata() == null) ? null : response.getMetadata().getUsage();
+        int elapsedMs = (int) ((System.nanoTime() - start) / 1_000_000);
+        try {
+            recorder.record(new LlmUsage(feature, model,
+                    usage == null ? null : usage.getPromptTokens(),
+                    usage == null ? null : usage.getCompletionTokens(),
+                    failure, elapsedMs));
+        } catch (RuntimeException e) {
+            log.warn("LLM 사용량 기록 실패: 기능 {} ({})", feature, e.getClass().getSimpleName());
         }
     }
 
