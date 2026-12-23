@@ -18,6 +18,16 @@ repositories {
     mavenCentral()
 }
 
+ext {
+    set('springAiVersion', '2.0.4')
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
+    }
+}
+
 dependencies {
 
     // RestClient
@@ -35,6 +45,9 @@ dependencies {
 
     // Redis
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+
+    // LLM (Spring AI + Gemini)
+    implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
 
     // Lombok
     compileOnly 'org.projectlombok:lombok'
